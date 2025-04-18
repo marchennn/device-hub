@@ -1,0 +1,8 @@
+{
+  "apps": [
+    {
+      "script": "./device_hub_service",
+      "name": "device_hub_service"
+    }
+  ]
+}

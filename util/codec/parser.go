@@ -1,0 +1,173 @@
+package codec
+
+import (
+	"bytes"
+	crcibm "device_hub_service/util/crc"
+	"encoding/binary"
+	"errors"
+	"math"
+	"math/big"
+	"strconv"
+	"time"
+)
+
+func ParsingImei(dataPayload []byte) (string, error) {
+	var imei string
+	dataSize := binary.BigEndian.Uint16(dataPayload[0:2])
+	imeiSize := uint16(len(dataPayload[2:]))
+	if dataSize != imeiSize {
+		return imei, errors.New("not data imei")
+	}
+	imei = string(dataPayload[2:])
+
+	return string(imei), nil
+}
+
+func ParsingPayload(dataPayload []byte) (CodecData, error) {
+	var result CodecData
+	if len(dataPayload) < 15 || !bytes.Equal(dataPayload[:4], []byte{0, 0, 0, 0}) {
+		return result, errors.New("not codec8 or codec8ext")
+	}
+	if binary.BigEndian.Uint32(dataPayload[4:8]) != uint32(len(dataPayload)-12) {
+		return result, errors.New("total byte length is not match")
+	}
+	dataCrc := binary.BigEndian.Uint16(dataPayload[len(dataPayload)-2:])
+	if !crcibm.CRCChecker(dataPayload[8:len(dataPayload)-4], dataCrc) {
+		return result, errors.New("crc is not match")
+	}
+	switch dataPayload[8] {
+	case CODEC8:
+		result.CodecType = CODEC8
+	case CODEC8EXT:
+		result.CodecType = CODEC8EXT
+	default:
+		return result, errors.New("not codec8 or codec8ext")
+	}
+	result.TotalPacketData = dataPayload[9]
+	if result.TotalPacketData != dataPayload[len(dataPayload)-5] {
+		return result, errors.New("total data in payload are not match")
+	}
+	var idx uint16 = 10
+	if result.CodecType == CODEC8 {
+		for range result.TotalPacketData {
+			var resData CodecPayload
+			timestamp := int64(binary.BigEndian.Uint64(dataPayload[idx:idx+8]) / 1000)
+			resData.Timestamp = time.Unix(timestamp, 0).UTC()
+			idx += 8
+			resData.Priority = dataPayload[idx]
+			idx += 1
+			resData.Longitude = float64(binary.BigEndian.Uint32(dataPayload[idx:idx+4])) / math.Pow(10, 7)
+			idx += 4
+			resData.Latitude = float64(binary.BigEndian.Uint32(dataPayload[idx:idx+4])) / math.Pow(10, 7)
+			idx += 4
+			resData.Altitude = binary.BigEndian.Uint16(dataPayload[idx : idx+2])
+			idx += 2
+			resData.Angle = binary.BigEndian.Uint16(dataPayload[idx : idx+2])
+			idx += 2
+			resData.Satelites = dataPayload[idx]
+			idx += 1
+			resData.Speed = binary.BigEndian.Uint16(dataPayload[idx : idx+2])
+			idx += 2
+			resData.Event_io_id = uint16(dataPayload[idx])
+			idx += 1
+			resData.Total_avl_record = uint16(dataPayload[idx])
+			idx += 1
+			iter := dataPayload[idx]
+			resData.Avl_record = make(map[string]any)
+			resData.Avl_record["n1_avl"] = iter
+			idx += 1
+			for range iter {
+				resData.Avl_record[strconv.Itoa(int(dataPayload[idx]))] = dataPayload[idx+1]
+				idx += 2
+			}
+			iter = dataPayload[idx]
+			resData.Avl_record["n2_avl"] = iter
+			idx += 1
+			for range iter {
+				resData.Avl_record[strconv.Itoa(int(dataPayload[idx]))] = binary.BigEndian.Uint16(dataPayload[idx+1 : idx+3])
+				idx += 3
+			}
+			iter = dataPayload[idx]
+			resData.Avl_record["n4_avl"] = iter
+			idx += 1
+			for range iter {
+				resData.Avl_record[strconv.Itoa(int(dataPayload[idx]))] = binary.BigEndian.Uint32(dataPayload[idx+1 : idx+5])
+				idx += 5
+			}
+			iter = dataPayload[idx]
+			resData.Avl_record["n8_avl"] = iter
+			idx += 1
+			for range iter {
+				resData.Avl_record[strconv.Itoa(int(dataPayload[idx]))] = binary.BigEndian.Uint64(dataPayload[idx+1 : idx+9])
+				idx += 9
+			}
+			result.Payload = append(result.Payload, resData)
+		}
+	} else if result.CodecType == CODEC8EXT {
+		for range result.TotalPacketData {
+			var resData CodecPayload
+			timestamp := int64(binary.BigEndian.Uint64(dataPayload[idx:idx+8]) / 1000)
+			resData.Timestamp = time.Unix(timestamp, 0).UTC()
+			idx += 8
+			resData.Priority = dataPayload[idx]
+			idx += 1
+			resData.Longitude = float64(binary.BigEndian.Uint32(dataPayload[idx:idx+4])) / math.Pow(10, 7)
+			idx += 4
+			resData.Latitude = float64(binary.BigEndian.Uint32(dataPayload[idx:idx+4])) / math.Pow(10, 7)
+			idx += 4
+			resData.Altitude = binary.BigEndian.Uint16(dataPayload[idx : idx+2])
+			idx += 2
+			resData.Angle = binary.BigEndian.Uint16(dataPayload[idx : idx+2])
+			idx += 2
+			resData.Satelites = dataPayload[idx]
+			idx += 1
+			resData.Speed = binary.BigEndian.Uint16(dataPayload[idx : idx+2])
+			idx += 2
+			resData.Event_io_id = binary.BigEndian.Uint16(dataPayload[idx : idx+2])
+			idx += 2
+			resData.Total_avl_record = binary.BigEndian.Uint16(dataPayload[idx : idx+2])
+			idx += 2
+			iter := binary.BigEndian.Uint16(dataPayload[idx : idx+2])
+			resData.Avl_record = make(map[string]interface{})
+			resData.Avl_record["n1_avl"] = iter
+			idx += 2
+			for range iter {
+				resData.Avl_record[strconv.Itoa(int(binary.BigEndian.Uint16(dataPayload[idx:idx+2])))] = dataPayload[idx+2]
+				idx += 3
+			}
+			iter = binary.BigEndian.Uint16(dataPayload[idx : idx+2])
+			resData.Avl_record["n2_avl"] = iter
+			idx += 2
+			for range iter {
+				resData.Avl_record[strconv.Itoa(int(binary.BigEndian.Uint16(dataPayload[idx:idx+2])))] = binary.BigEndian.Uint16(dataPayload[idx+2 : idx+4])
+				idx += 4
+			}
+			iter = binary.BigEndian.Uint16(dataPayload[idx : idx+2])
+			resData.Avl_record["n4_avl"] = iter
+			idx += 2
+			for range iter {
+				resData.Avl_record[strconv.Itoa(int(binary.BigEndian.Uint16(dataPayload[idx:idx+2])))] = binary.BigEndian.Uint32(dataPayload[idx+2 : idx+6])
+				idx += 6
+			}
+			iter = binary.BigEndian.Uint16(dataPayload[idx : idx+2])
+			resData.Avl_record["n8_avl"] = iter
+			idx += 2
+			for range iter {
+				resData.Avl_record[strconv.Itoa(int(binary.BigEndian.Uint16(dataPayload[idx:idx+2])))] = binary.BigEndian.Uint64(dataPayload[idx+2 : idx+10])
+				idx += 10
+			}
+			iter = binary.BigEndian.Uint16(dataPayload[idx : idx+2])
+			resData.Avl_record["nx_avl"] = iter
+			idx += 2
+			for range iter {
+				nxAvlLength := binary.BigEndian.Uint16(dataPayload[idx+2 : idx+4])
+				resData.Avl_record[strconv.Itoa(int(binary.BigEndian.Uint16(dataPayload[idx:idx+2])))] = new(big.Int).SetBytes(dataPayload[idx+4 : idx+4+nxAvlLength])
+				idx += 4 + nxAvlLength
+			}
+			result.Payload = append(result.Payload, resData)
+		}
+
+	}
+
+	return result, nil
+}
