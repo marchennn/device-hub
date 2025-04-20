@@ -22,6 +22,7 @@ func BroadcastPayloadCodec(payload *model.DeviceLog) {
 		logBroadCast.Warn(fmt.Sprintf("error channel : %s", err))
 		return
 	}
+	defer ch.Close()
 	exchangeName := "payload_device"
 	err = ch.ExchangeDeclare(exchangeName,
 		"direct",
