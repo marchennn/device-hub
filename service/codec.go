@@ -23,6 +23,10 @@ func CodecHandler(imei *string, payload []byte, totalByte int) ([]byte, bool) {
 		return dataResponse, true
 	}
 
+	if *imei == "" {
+		return dataResponse, false
+	}
+
 	if dataPayload, err := codec.ParsingPayload(payload[:totalByte]); err == nil {
 		logService.Info(fmt.Sprintf("device %s using protocol codec %X", *imei, dataPayload.CodecType))
 		go DataGathering(*imei, dataPayload.Payload)
