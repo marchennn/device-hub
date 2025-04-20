@@ -29,8 +29,13 @@ func CodecConn(conn net.Conn) {
 			break
 		}
 
+		// TODO : Uncomment this when migrate server
 		// respData, next := service.CodecHandler(&imei, payload, totalByte)
-		service.CodecHandler(&imei, payload, totalByte)
+		_, next := service.CodecHandler(&imei, payload, totalByte)
+		if !next {
+			break
+		}
+		// TODO : Uncomment this when migrate server
 		// if next {
 		// 	conn.SetWriteDeadline(time.Now().Add(10 * time.Second))
 		// 	_, err := conn.Write(respData)

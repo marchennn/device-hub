@@ -13,7 +13,6 @@ import (
 var logDataGathering *slog.Logger = logger.GetLogger("service data_gathering")
 
 func DataGathering(imei string, payload []codec.CodecPayload) {
-	logDataGathering.Info("data processed")
 	vehicleInfo, err := repository.GetVehicleDataCalculation(imei)
 	if err != nil {
 		logDataGathering.Warn(fmt.Sprintf("error vehicle calculation info : %s", err))
