@@ -30,7 +30,7 @@ func DataGathering(imei string, payload []codec.CodecPayload) {
 		if val, ok := dt.Avl_record["67"].(uint16); ok {
 			dataBroadcast.BatteryVoltage = val
 		}
-		if val, ok := dt.Avl_record[""].(uint16); ok {
+		if val, ok := dt.Avl_record["9"].(uint16); ok {
 			var result float64 = 0.0
 			for iter, coef := range vehicleInfo.FuelCalibrationCoefficients {
 				result += coef * math.Pow(float64(val), float64(iter))
