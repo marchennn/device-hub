@@ -6,20 +6,19 @@ import (
 	"device_hub_service/model"
 )
 
-func GetVehicleDataCalculation(imei string) (*model.VehicleDataCalculationInfo, error) {
+func GetVehicleDataCalculation(vehicleID uint32) (*model.VehicleInfo, error) {
 	db := database.GetDBCreds()
-	data := model.VehicleDataCalculationInfo{}
+	data := model.VehicleInfo{}
 	err := db.Pool.QueryRow(context.Background(), `
-		SELECT veh.id, veh.type, lyt.speed_minimum_threshold, lyt.fuel_capacity,lyt.fuel_calibration_coefficients
-		FROM vehicles as veh
-		INNER JOIN devices as dev ON dev.id = veh.device_id
-		INNER JOIN devices_analytics as lyt ON lyt.vehicle_id = veh.id
-		WHERE dev.imei = $1
+		SELECT vm.vehicle_type,10, vm.fuel_tank,vf.fuel_calibration_coefficients
+		FROM vehicles AS veh
+		INNER JOIN vehicle_models AS vm ON vm.id=veh.vehicle_model_id
+		INNER JOIN vehicle_fuel_coefficients AS vf ON vf.vehicle_id=veh.id
+		WHERE veh.id=$1
 		LIMIT 1
-	`, imei).Scan(&data.VehicleId,
-		&data.VehicleType,
-		&data.SpeedThresshold,
-		&data.FuelCapacity,
+	`, vehicleID).Scan(&data.VehicleType,
+		&data.SpeedMinimumThreshold,
+		&data.FuelTank,
 		&data.FuelCalibrationCoefficients)
 	if err != nil {
 		return &data, err

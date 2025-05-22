@@ -34,7 +34,7 @@ func (db *DBCreds) Connect() {
 }
 
 func (db *DBCreds) Close() {
-	db.log.Info(fmt.Sprintf("Close DB with url : %s", db.url))
+	db.log.Info("Close DB")
 	if db.Pool != nil {
 		db.Pool.Close()
 		db.Pool = nil

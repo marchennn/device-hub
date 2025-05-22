@@ -6,16 +6,22 @@ import (
 	"errors"
 )
 
-func CheckDeviceExist(imei string) (bool, error) {
+func GetVehicleIDByIMEI(imei string) (uint32, error) {
 	db := database.GetDBCreds()
 	ctx := context.Background()
-	var exist int
-	err := db.Pool.QueryRow(ctx, "SELECT 1 FROM devices WHERE imei=$1 LIMIT 1", imei).Scan(&exist)
+	var vehicleId uint32
+	query := `SELECT ve.id
+	FROM device_identifiers AS di
+	INNER JOIN devices AS de ON di.device_id=de.id
+	INNER JOIN vehicles AS ve ON de.vehicle_id=ve.id
+	WHERE di.identifier_type='IMEI' AND di.value=$1
+	LIMIT 1`
+	err := db.Pool.QueryRow(ctx, query, imei).Scan(&vehicleId)
 	if err != nil {
 		if errors.Is(errors.New("no rows in result set"), err) {
-			return false, nil
+			return vehicleId, nil
 		}
-		return false, err
+		return vehicleId, err
 	}
-	return true, nil
+	return vehicleId, nil
 }

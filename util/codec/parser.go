@@ -23,8 +23,8 @@ func ParsingImei(dataPayload []byte) (string, error) {
 	return string(imei), nil
 }
 
-func ParsingPayload(dataPayload []byte) (CodecData, error) {
-	var result CodecData
+func ParsingPayload(dataPayload []byte) (*CodecData, error) {
+	result := new(CodecData)
 	if len(dataPayload) < 15 || !bytes.Equal(dataPayload[:4], []byte{0, 0, 0, 0}) {
 		return result, errors.New("not codec8 or codec8ext")
 	}

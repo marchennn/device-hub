@@ -15,23 +15,23 @@ var (
 
 func CodecConn(conn net.Conn) {
 	defer conn.Close()
-	var imei string
+	var vehicleID *uint32
 	for {
 		conn.SetReadDeadline(time.Now().Add(60 * time.Second))
 		payload := make([]byte, 2048)
 		totalByte, err := conn.Read(payload)
 		if err != nil {
-			if imei != "" {
+			if vehicleID == nil {
 				logCodec.Warn(fmt.Sprintf("read data : %s", err))
 			} else {
-				logCodec.Warn(fmt.Sprintf("device %s read data : %s", imei, err))
+				logCodec.Warn(fmt.Sprintf("vehicle %d read data error : %s", *vehicleID, err))
 			}
 			break
 		}
 
 		// TODO : Uncomment this when migrate server
-		// respData, next := service.CodecHandler(&imei, payload, totalByte)
-		_, next := service.CodecHandler(&imei, payload, totalByte)
+		// respData, next := service.CodecHandler(&vehicleID, payload, totalByte)
+		_, next := service.CodecHandler(&vehicleID, payload, totalByte)
 		if !next {
 			break
 		}
@@ -40,10 +40,10 @@ func CodecConn(conn net.Conn) {
 		// 	conn.SetWriteDeadline(time.Now().Add(10 * time.Second))
 		// 	_, err := conn.Write(respData)
 		// 	if err != nil {
-		// 		if imei != "" {
+		// 		if vehicleID == nil {
 		// 			logCodec.Warn(fmt.Sprintf("write data response : %s", err))
 		// 		} else {
-		// 			logCodec.Warn(fmt.Sprintf("device %s write data response : %s", imei, err))
+		// 			logCodec.Warn(fmt.Sprintf("vehicle %d write data error : %s", *vehicleID, err))
 		// 		}
 		// 		break
 		// 	}
@@ -53,7 +53,7 @@ func CodecConn(conn net.Conn) {
 	}
 	//TODO : here codec12
 	service.CodecControl()
-	if imei != "" {
-		logCodec.Warn(fmt.Sprintf("device %s disconnected", imei))
+	if vehicleID != nil {
+		logCodec.Warn(fmt.Sprintf("vehicle %d disconnected", *vehicleID))
 	}
 }

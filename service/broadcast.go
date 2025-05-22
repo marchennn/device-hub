@@ -2,7 +2,6 @@ package service
 
 import (
 	"device_hub_service/connection"
-	"device_hub_service/model"
 	"device_hub_service/util/logger"
 	"encoding/json"
 	"fmt"
@@ -15,7 +14,7 @@ var (
 	logBroadCast *slog.Logger = logger.GetLogger("service broadcast")
 )
 
-func BroadcastPayloadCodec(payload *model.DeviceLog) {
+func BroadcastPayload(exchangeName string, routingKey string, payload any) {
 	conn := connection.GetMessageBroker()
 	ch, err := conn.Connection.Channel()
 	if err != nil {
@@ -23,7 +22,6 @@ func BroadcastPayloadCodec(payload *model.DeviceLog) {
 		return
 	}
 	defer ch.Close()
-	exchangeName := "payload_device"
 	err = ch.ExchangeDeclare(exchangeName,
 		"direct",
 		false,
@@ -41,7 +39,7 @@ func BroadcastPayloadCodec(payload *model.DeviceLog) {
 		return
 	}
 	err = ch.Publish(exchangeName,
-		"",
+		routingKey,
 		false,
 		false,
 		amqp091.Publishing{
@@ -54,5 +52,5 @@ func BroadcastPayloadCodec(payload *model.DeviceLog) {
 		return
 	}
 	logShow := string(byte_send)
-	logBroadCast.Info(fmt.Sprintf("broadcast data payload from vehicle %d : %s", payload.VehicleId, logShow))
+	logBroadCast.Info(fmt.Sprintf("broadcast data payload to \"%s-%s\" with data : %s", exchangeName, routingKey, logShow))
 }
