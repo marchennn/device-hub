@@ -1,12 +1,16 @@
 package model
 
-import "time"
+import (
+	"time"
+
+	"github.com/shopspring/decimal"
+)
 
 type DeviceLogRaw struct {
 	VehicleId   uint32                 `json:"vehicle_id"`
 	Timestamp   time.Time              `json:"timestamp"`
-	Latitude    float64                `json:"latitude"`
-	Longitude   float64                `json:"longitude"`
+	Latitude    decimal.Decimal        `json:"latitude"`
+	Longitude   decimal.Decimal        `json:"longitude"`
 	Altitude    uint16                 `json:"altitude"`
 	Angle       uint16                 `json:"angle"`
 	Speed       uint16                 `json:"speed"`

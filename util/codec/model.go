@@ -2,6 +2,8 @@ package codec
 
 import (
 	"time"
+
+	"github.com/shopspring/decimal"
 )
 
 const (
@@ -18,8 +20,8 @@ type CodecData struct {
 type CodecPayload struct {
 	Timestamp        time.Time
 	Priority         uint8
-	Longitude        float64
-	Latitude         float64
+	Longitude        decimal.Decimal
+	Latitude         decimal.Decimal
 	Altitude         uint16
 	Angle            uint16
 	Satelites        uint8

@@ -1,0 +1,391 @@
+// Users & Authentication
+
+
+Table tokens {
+  id bigserial [pk]
+  user_id bigint
+  token varchar(255) [unique, not null]
+  is_active boolean [default: true]
+  expired_at timestamp [not null]
+  created_at timestamp [default: 'CURRENT_TIMESTAMP']
+  updated_at timestamp
+
+  indexes {
+    (user_id, token) [unique]
+  }
+}
+
+Table companies {
+ id bigserial [pk]
+ name varchar(100) [not null]
+ address varchar(200) [not null]
+ email varchar(100) [not null]
+ code_confirm varchar [not null]
+ phone_number varchar(100) [not null]
+ industry_type varchar(100) [not null]  
+ pic_name varchar(100) [not null]
+ pic_phone varchar(50) [not null] 
+ start_date timestamp [not null]
+ end_date timestamp [not null]
+ is_active boolean [default: true]
+ created_at timestamp [default: 'CURRENT_TIMESTAMP']
+ updated_at timestamp
+}
+
+Table users {
+ id bigserial [pk]
+ company_id bigint [not null]
+ role varchar(50) [not null]
+ username varchar(50) [unique, not null]
+ email varchar(100) [unique, not null]
+ is_verified boolean [default: true]
+ password varchar(255) [not null]
+ created_at timestamp [default: 'CURRENT_TIMESTAMP']
+ updated_at timestamp
+}
+
+// Features & Menus
+Table features {
+ id bigserial [pk]
+ name varchar(100) [not null, unique]
+ description text [not null]
+ requires_pin_type pin_type
+ created_at timestamp [default: 'CURRENT_TIMESTAMP']
+ updated_at timestamp
+}
+
+Table vehicle_features {
+ id bigserial [pk]
+ vehicle_id bigint [not null]
+ feature_id bigint [not null]
+ created_at timestamp [default: 'CURRENT_TIMESTAMP']
+ updated_at timestamp
+
+ indexes {
+   (vehicle_id, feature_id) [unique]
+ }
+}
+
+
+// Devices & Vehicles 
+
+Table vehicles {
+ id bigserial [pk]
+ company_id bigint [not null]
+ vehicle_model_id bigint [not null]
+ year integer [not null]
+ color varchar(50) [not null]
+ image varchar(100) [not null]
+ frame_number varchar(100) [not null]
+ engine_number varchar(100) [not null]
+ license_plate varchar(100) [not null]
+ created_at timestamp [default: 'CURRENT_TIMESTAMP']
+ updated_at timestamp
+}
+
+Table vehicle_models{
+ id bigserial [pk]
+ vehicle_type vehicle_type [not null]
+ brand varchar(100) [not null]
+ model varchar(100) [not null]
+ engine integer
+ tire_count integer
+ torque DECIMAL(10,2)
+ fuel_tank DECIMAL(10,2)
+ created_at timestamp [default: 'CURRENT_TIMESTAMP']
+ updated_at timestamp
+  indexes {
+   (brand, model) [unique]
+ }
+}
+
+Table maintenance_reminders {
+  id bigserial [pk]
+  vehicle_id bigint [not null]
+  last_maintanance timestamp [not null] //tamggal service terakhir
+  month_reminder integer [not null] //ex : 3 bulan
+  distance_remainder integer [not null] // misal 1000
+}
+
+Table maintenance_details {
+  id bigserial [pk]
+  maintanance_id bigint [not null]
+  description varchar [not null] // - boleh
+  license_plat varchar [not null]
+  last_date_maintanance timestamp [not null]
+  last_distance_maintanance integer [not null]
+}
+
+Table devices {
+ id bigserial [pk]
+ device_model_id bigint [not null]
+ vehicle_id bigint [not null]
+ name varchar(100) [not null]
+ is_active boolean [default: true]
+ created_at timestamp [default: 'CURRENT_TIMESTAMP']
+ updated_at timestamp
+}
+
+Table device_indentifiers{
+  id bigserial [pk]
+  device_id bigint [not null]
+  identifier_type identifier_type [not null] 
+  value varchar [not null] 
+  created_at timestamp [default: 'CURRENT_TIMESTAMP']
+  updated_at timestamp
+  indexes {
+   (device_id, identifier_type) [unique]
+ }
+}
+
+Table device_gsms{
+ id bigserial [pk]
+ device_id bigint [not null, unique]
+ sim_number varchar(50) [not null, unique] 
+ sim_provider varchar(100) [not null] 
+ created_at timestamp [default: 'CURRENT_TIMESTAMP']
+ updated_at timestamp
+}
+
+Table device_models{
+  id bigserial [pk]
+  model varchar(100) [not null] 
+  brand varchar(100) [not null]
+  communication_type communication_type [not null] 
+  created_at timestamp [default: 'CURRENT_TIMESTAMP']
+  updated_at timestamp
+  indexes {
+   (model, brand) [unique]
+ }
+}
+
+Table device_model_pinouts{
+  id bigserial [pk]
+  device_model_id bigint [not null] 
+  pin_name varchar(30) [not null] 
+  pin_type pin_type [not null] 
+  created_at timestamp [default: 'CURRENT_TIMESTAMP']
+  updated_at timestamp
+  indexes {
+   (device_model_id, pin_name) [unique]
+ }
+}
+
+Table device_features{
+  id bigserial [pk]
+  device_id bigint [not null]
+  feature_id bigint [not null] 
+  device_model_pinout_id bigint [not null] 
+  created_at timestamp [default: 'CURRENT_TIMESTAMP']
+  updated_at timestamp
+  indexes {
+    (device_id, feature_id, device_model_pinout_id)  [unique]
+ }
+}
+
+Table vehicle_fuel_coefficients {
+  id bigserial [pk]
+  vehicle_id bigint [not null, unique] 
+  fuel_calibration_coefficients double[] [default: '[0]', not null]
+  created_at timestamp [default: 'CURRENT_TIMESTAMP']
+  updated_at timestamp
+}
+
+Table vehicle_gis_coefficients {
+  id bigserial [pk]
+  vehicle_id bigint [not null, unique] 
+  speed_maximum_threshold double
+  speed_minimum_threshold double
+  turn_angle_maximum_threshold smallint
+  created_at timestamp [default: 'CURRENT_TIMESTAMP']
+  updated_at timestamp
+}
+
+Table vehicle_trip_aggregates{
+ id bigint [pk]
+ vehicle_id bigint  [not null]
+ origin_timestamp timestamp  [not null]
+ origin_latitude DECIMAL(9,6)  [not null]
+ origin_longitude DECIMAL(9,6)  [not null]
+ origin_altitude integer  [not null]
+ destination_timestamp timestamp  [not null]
+ destination_latitude DECIMAL(9,6)  [not null]
+ destination_longitude DECIMAL(9,6)  [not null]
+ destination_altitude integer  [not null]
+ trip_distance bigint  [not null]
+ idle_time integer  [not null]
+ stopped_time integer  [not null]
+ operating_time integer  [not null]
+ created_at timestamp [default: 'CURRENT_TIMESTAMP']
+}
+
+Table vehicle_log_aggregates {
+ timestamp timestamp  [not null]
+ vehicle_id bigint  [not null]
+ latitude DECIMAL(9,6)  [not null]
+ longitude DECIMAL(9,6)  [not null]
+ altitude integer  [not null]
+ angle smallint  [not null]
+ battery_percent smallint  [not null]
+ gsm_signal smallint  [not null]
+ odometer bigint  [not null]
+ speed smallint  [not null]
+ operating_time integer  [not null]
+ status vehicle_status  [not null]
+ created_at timestamp [default: 'CURRENT_TIMESTAMP']
+
+ primary key (vehicle_id, timestamp)
+ Note: "Using hypertable timescale if needed, change primary key to unique of these two item"
+}
+
+Table vehicle_fuel_log_aggregates {
+ timestamp timestamp  [not null]
+ vehicle_id bigint  [not null]
+ fuel_level DECIMAL(9,2)  [not null]
+ fuel_percent DECIMAL(5,2)  [not null]
+ created_at timestamp [default: 'CURRENT_TIMESTAMP']
+
+ primary key (vehicle_id, timestamp)
+ Note: "Using hypertable timescale if needed, change primary key to unique of these two item"
+}
+
+
+Table vehicle_report_aggregates {
+ timestamp timestamp  [not null]
+ vehicle_id bigint  [not null]
+ latitude DECIMAL(9,6)  [not null]
+ longitude DECIMAL(9,6)  [not null]
+ altitude integer   [not null]
+ angle smallint  [not null]
+ battery_percent smallint  [not null]
+ odometer bigint  [not null]
+ trip_distance bigint  [not null]
+ operating_time integer  [not null]
+ status vehicle_status  [not null]
+ sampling_time integer  [not null]
+ created_at timestamp [default: 'CURRENT_TIMESTAMP']
+
+ primary key (vehicle_id, timestamp)
+ Note: "Using hypertable timescale if needed, change primary key to unique of these two item"
+}
+
+
+Table vehicle_fuel_report_aggregates {
+ timestamp timestamp  [not null]
+ vehicle_id bigint  [not null]
+ fuel_consumption DECIMAL(9,2)  [not null]
+ fuel_level DECIMAL(9,2)  [not null]
+ fuel_percent DECIMAL(5,2)  [not null]
+ created_at timestamp [default: 'CURRENT_TIMESTAMP']
+
+ primary key (vehicle_id, timestamp)
+ Note: "Using hypertable timescale if needed, change primary key to unique of these two item"
+}
+
+Table vehicle_log_corrections {
+  id bigserial [pk]
+  vehicle_id bigint  [not null]
+  json json [not null]
+  timestamp timestamp [default: 'CURRENT_TIMESTAMP']
+}
+
+Table vehicle_starter_controls {
+  vehicle_id bigint   [not null]
+  control_starter control_starter   [not null]
+  created_at timestamp [default: 'CURRENT_TIMESTAMP', not null]
+  updated_at timestamp
+  primary key (vehicle_id, created_at)
+}
+
+Table vehicle_logs_raw_OTHERDB {
+  timestamp timestamp   [not null]
+  vehicle_id bigint   [not null]
+  latitude DECIMAL(9,6)   [not null]
+  longitude DECIMAL(9,6)   [not null]
+  altitude integer  [not null]
+  angle smallint   [not null]
+  speed smallint   [not null]
+  battery_voltage smallint   [not null]
+  power_input smallint   [not null]
+  operate_status bool   [not null]
+  digital_input_2 bool   [not null]
+  gsm_signal smallint   [not null]
+  ignition_on_counter int   [not null]
+  data_payload json   [not null]
+  created_at timestamp [default: 'CURRENT_TIMESTAMP']
+  updated_at timestamp
+
+ primary key (vehicle_id, timestamp)
+ Note: "On Other Database"
+}
+
+Table vehicle_fuel_logs_raw_OTHERDB {
+ timestamp timestamp  [not null]
+ vehicle_id bigint  [not null]
+ fuel_level DECIMAL(9,2) 
+ created_at timestamp [default: 'CURRENT_TIMESTAMP']
+
+ primary key (vehicle_id, timestamp)
+ Note: "Using hypertable timescale if needed, change primary key to unique of these two item"
+}
+
+enum vehicle_status {
+  IDLE
+  STOPPED
+  OPERATING
+}
+
+enum control_starter{
+  PROCESS_ON
+  PROCESS_OFF
+  UPDATED_ON
+  UPDATED_OFF
+}
+
+enum pin_type{
+  DIGITAL
+  ANALOG
+}
+
+enum vehicle_type{
+  EXCAVATOR
+  DUMP_TRUCK
+  BULLDOZER
+}
+
+enum communication_type{
+  GSM
+}
+
+enum identifier_type{
+  IMEI
+}
+
+// Relationships
+Ref: tokens.user_id > users.id [delete: cascade]
+Ref: users.company_id > companies.id [delete: cascade]
+Ref: vehicles.company_id > companies.id [delete: cascade]
+Ref: vehicle_features.vehicle_id > vehicles.id [delete: cascade]
+Ref: vehicle_features.feature_id > features.id [delete: cascade]
+Ref: maintenance_reminders.vehicle_id > vehicles.id [delete: cascade]
+
+
+Ref: maintenance_details.maintanance_id > maintenance_reminders.id [delete: cascade]
+Ref: devices.vehicle_id > vehicles.id [delete: cascade]
+Ref: devices.device_model_id > device_models.id [delete:cascade]
+Ref: vehicles.vehicle_model_id > vehicle_models.id
+Ref: vehicle_log_aggregates.vehicle_id > vehicles.id [delete: cascade]
+Ref: vehicle_report_aggregates.vehicle_id > vehicles.id [delete: cascade]
+Ref: vehicle_fuel_log_aggregates.vehicle_id > vehicles.id [delete: cascade]
+Ref: vehicle_fuel_report_aggregates.vehicle_id > vehicles.id [delete: cascade]
+Ref: vehicle_starter_controls.vehicle_id > vehicles.id [delete:cascade]
+Ref: vehicle_trip_aggregates.vehicle_id > vehicles.id [delete:cascade]
+Ref: vehicle_log_corrections.vehicle_id > vehicles.id [delete:cascade]
+Ref: device_features.device_id > devices.id [delete:cascade]
+Ref: device_indentifiers.device_id > devices.id [delete:cascade]
+Ref: device_gsms.device_id > devices.id [delete:cascade]
+Ref: device_model_pinouts.device_model_id > device_models.id [delete:cascade]
+Ref: device_features.feature_id > features.id [delete:cascade]
+Ref: device_features.device_model_pinout_id > device_model_pinouts.id [delete:cascade]
+Ref: vehicle_fuel_coefficients.vehicle_id > vehicles.id [delete:cascade]
+Ref: vehicle_gis_coefficients.vehicle_id > vehicles.id [delete:cascade]

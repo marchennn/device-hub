@@ -5,10 +5,11 @@ import (
 	crcibm "device_hub_service/util/crc"
 	"encoding/binary"
 	"errors"
-	"math"
 	"math/big"
 	"strconv"
 	"time"
+
+	"github.com/shopspring/decimal"
 )
 
 func ParsingImei(dataPayload []byte) (string, error) {
@@ -56,9 +57,11 @@ func ParsingPayload(dataPayload []byte) (*CodecData, error) {
 			idx += 8
 			resData.Priority = dataPayload[idx]
 			idx += 1
-			resData.Longitude = float64(binary.BigEndian.Uint32(dataPayload[idx:idx+4])) / math.Pow(10, 7)
+			rawLongitude := binary.BigEndian.Uint32(dataPayload[idx : idx+4])
+			resData.Longitude = decimal.NewFromInt(int64(rawLongitude)).Div(decimal.NewFromInt(1e7)).Round(6)
 			idx += 4
-			resData.Latitude = float64(binary.BigEndian.Uint32(dataPayload[idx:idx+4])) / math.Pow(10, 7)
+			rawLatitude := binary.BigEndian.Uint32(dataPayload[idx : idx+4])
+			resData.Latitude = decimal.NewFromInt(int64(rawLatitude)).Div(decimal.NewFromInt(1e7)).Round(6)
 			idx += 4
 			resData.Altitude = binary.BigEndian.Uint16(dataPayload[idx : idx+2])
 			idx += 2
@@ -111,9 +114,11 @@ func ParsingPayload(dataPayload []byte) (*CodecData, error) {
 			idx += 8
 			resData.Priority = dataPayload[idx]
 			idx += 1
-			resData.Longitude = float64(binary.BigEndian.Uint32(dataPayload[idx:idx+4])) / math.Pow(10, 7)
+			rawLongitude := binary.BigEndian.Uint32(dataPayload[idx : idx+4])
+			resData.Longitude = decimal.NewFromInt(int64(rawLongitude)).Div(decimal.NewFromInt(1e7)).Round(6)
 			idx += 4
-			resData.Latitude = float64(binary.BigEndian.Uint32(dataPayload[idx:idx+4])) / math.Pow(10, 7)
+			rawLatitude := binary.BigEndian.Uint32(dataPayload[idx : idx+4])
+			resData.Longitude = decimal.NewFromInt(int64(rawLatitude)).Div(decimal.NewFromInt(1e7)).Round(6)
 			idx += 4
 			resData.Altitude = binary.BigEndian.Uint16(dataPayload[idx : idx+2])
 			idx += 2

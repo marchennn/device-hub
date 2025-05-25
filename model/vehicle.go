@@ -25,7 +25,7 @@ type VehicleTelemetyryStreamData struct {
 	Odometer      uint64          `json:"odometer"`
 	FuelPercent   decimal.Decimal `json:"fuel_percent"`
 	Angle         int16           `json:"angle"`
-	OperatingTime uint            `json:"operating_time"`
+	OperatingTime uint32          `json:"operating_time"`
 }
 
 // type VehicleStorageData struct {

@@ -34,7 +34,7 @@ func DataPackageDataRaw(vehicleID uint32, data *codec.CodecPayload) {
 		Satelites:   data.Satelites,
 		DataPayload: data.Avl_record,
 	}
-	go BroadcastPayload("vehicle.telemetry", "raw", result)
+	go BroadcastPayload("vehicle1.telemetry", "raw", result)
 }
 
 func DataVehicleTelemetyryStreamData(vehicleID uint32, data *codec.CodecPayload) {
@@ -47,8 +47,8 @@ func DataVehicleTelemetyryStreamData(vehicleID uint32, data *codec.CodecPayload)
 	result := new(model.VehicleTelemetyryStreamData)
 	result.Id = vehicleID
 	result.Timestamp = data.Timestamp
-	result.Latitude = decimal.NewFromFloat(data.Latitude)
-	result.Longitude = decimal.NewFromFloat(data.Longitude)
+	result.Latitude = data.Latitude
+	result.Longitude = data.Longitude
 
 	var operateStatus bool
 	if val, ok := data.Avl_record["1"].(uint8); ok {
@@ -75,14 +75,14 @@ func DataVehicleTelemetyryStreamData(vehicleID uint32, data *codec.CodecPayload)
 		if fuelLevel < 0 {
 			fuelLevel = 0
 		}
-		result.FuelLevel = decimal.NewFromFloat(fuelLevel)
+		result.FuelLevel = decimal.NewFromFloat(fuelLevel).Round(6)
 	}
 	result.Speed = uint8(data.Speed)
 	result.Odometer = 10
-	result.FuelPercent = decimal.NewFromFloat(100).Mul(result.FuelLevel).Div(decimal.NewFromFloat(vehicleInfo.FuelTank))
+	result.FuelPercent = decimal.NewFromFloat(100).Mul(result.FuelLevel).Div(decimal.NewFromFloat(vehicleInfo.FuelTank)).Round(6)
 	result.Angle = int16(data.Angle)
 	result.OperatingTime = 10
-	go BroadcastPayload("vehicle.telemetry", "stream", result)
+	go BroadcastPayload("vehicle1.telemetry", "stream", result)
 }
 
 // func DataVehicleStorage(vehicleID uint32, data *codec.CodecPayload) {
@@ -134,6 +134,6 @@ func DataVehicleTelemetyryStreamData(vehicleID uint32, data *codec.CodecPayload)
 // 	// 		dataBroadcast.IgnitionOnCounter = val
 // 	// 	}
 // 	// 	dataBroadcast.DataPayload = dt.Avl_record
-// 	// 	go BroadcastPayload("vehicle.telemetry", "storage", result)
+// 	// 	go BroadcastPayload("vehicle1.telemetry", "storage", result)
 // 	// }
 // }
