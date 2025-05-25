@@ -17,7 +17,7 @@ func CodecConn(conn net.Conn) {
 	defer conn.Close()
 	var vehicleID *uint32
 	for {
-		conn.SetReadDeadline(time.Now().Add(60 * time.Second))
+		conn.SetReadDeadline(time.Now().Add(10 * time.Second))
 		payload := make([]byte, 2048)
 		totalByte, err := conn.Read(payload)
 		if err != nil {
@@ -51,9 +51,24 @@ func CodecConn(conn net.Conn) {
 			break
 		}
 	}
-	//TODO : here codec12
-	service.CodecControl()
+
 	if vehicleID != nil {
+		if response, updateStarter, err := service.ControlStarter(vehicleID); err == nil {
+			conn.SetWriteDeadline(time.Now().Add(10 * time.Second))
+			_, err := conn.Write(response)
+			if err != nil {
+				logCodec.Warn(fmt.Sprintf("error send command control starter : %s", err))
+			} else {
+				//TODO : create check response teltonika before update starter
+				updateStarter.UpdatedAt = time.Now().UTC()
+				err = service.UpdateStarter(updateStarter)
+				if err != nil {
+					logCodec.Warn(fmt.Sprintf("error update control starter : %s", err))
+				}
+			}
+		} else {
+			logCodec.Warn(fmt.Sprintf("error create command control starter : %s", err))
+		}
 		logCodec.Warn(fmt.Sprintf("vehicle %d disconnected", *vehicleID))
 	}
 }

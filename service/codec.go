@@ -40,7 +40,3 @@ func CodecHandler(vehicleID **uint32, payload []byte, totalByte int) ([]byte, bo
 	}
 	return dataResponse, false
 }
-
-func CodecControl() []byte {
-	return []byte{}
-}
