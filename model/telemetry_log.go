@@ -18,7 +18,7 @@ type DeviceLogRaw struct {
 	DataPayload string          `json:"data_payload"`
 }
 
-type VehicleTelemetyryStreamData struct {
+type VehicleTelemetryStreamData struct {
 	Id          uint32          `json:"id"`
 	Timestamp   time.Time       `json:"timestamp"`
 	Latitude    decimal.Decimal `json:"latitude"`

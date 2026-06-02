@@ -24,8 +24,9 @@ type LastState struct {
 
 // ToDo: Optimize this struct if needed later
 type VehicleLastStateHour struct {
-	Latitude  decimal.Decimal `json:"latitude"`
-	Longitude decimal.Decimal `json:"longitude"`
-	Timestamp time.Time       `json:"timestamp"`
-	HourMeter uint32          `json:"hour_meter"`
+	Latitude      decimal.Decimal `json:"latitude"`
+	Longitude     decimal.Decimal `json:"longitude"`
+	Timestamp     time.Time       `json:"timestamp"`
+	HourMeter     uint32          `json:"hour_meter"`
+	OperateStatus bool            `json:"operate_status"`
 }
