@@ -15,6 +15,8 @@ type Config struct {
 	SERVER_HOST  string
 	DATABASE_URL string
 	RABBITMQ_URL string
+	REDIST_PORT  uint16
+	REDIST_HOST  string
 	LEVEL_LOGGER slog.Level
 }
 
@@ -49,13 +51,21 @@ func GetConfig() *Config {
 		if err != nil {
 			panic(fmt.Sprintf(".env error : %s", err))
 		}
+		redistport, err := strconv.Atoi(os.Getenv("REDIS_PORT"))
+		if err != nil {
+			panic(fmt.Sprintf(".env error : %s", err))
+		}
+
 		host := os.Getenv("SERVER_HOST")
+		resdisthost := os.Getenv("REDIS_HOST")
 		databaseCredsHost := os.Getenv("DATABASE_URL")
 		brokerRabitMQHost := os.Getenv("RABBITMQ_URL")
 		levelLogger := levelLoggerConv(os.Getenv("LEVEL_LOGGER"))
 		config = &Config{
 			SERVER_PORT:  uint16(port),
 			SERVER_HOST:  host,
+			REDIST_PORT:  uint16(redistport),
+			REDIST_HOST:  resdisthost,
 			DATABASE_URL: databaseCredsHost,
 			RABBITMQ_URL: brokerRabitMQHost,
 			LEVEL_LOGGER: levelLogger,

@@ -1,8 +1,11 @@
 package codec
 
 import (
+	"bytes"
 	crcibm "device_hub_service/util/crc"
 	"encoding/binary"
+	"errors"
+	"fmt"
 )
 
 // Codec12
@@ -29,4 +32,44 @@ func DioOutput(pin uint8, output bool, controlPin []byte) ([]byte, error) {
 	packetData = append(packetData, payload...)
 	packetData = append(packetData, crcBytes...)
 	return packetData, nil
+}
+
+// Response Codec 12
+func ParsingResponseStarter(dataPayload []byte) (*CodecData, error) {
+	result := new(CodecData)
+
+	if len(dataPayload) < 15 || !bytes.Equal(dataPayload[:4], []byte{0, 0, 0, 0}) {
+		return result, errors.New("not codec")
+	}
+
+	if binary.BigEndian.Uint32(dataPayload[4:8]) != uint32(len(dataPayload)-12) {
+		return result, errors.New("total byte length is not match")
+	}
+
+	dataCrc := binary.BigEndian.Uint16(dataPayload[len(dataPayload)-2:])
+	if !crcibm.CRCChecker(dataPayload[8:len(dataPayload)-4], dataCrc) {
+		return result, errors.New("crc is not match")
+	}
+
+	result.CodecID = dataPayload[8]
+	if result.CodecID != CODECID {
+		return result, errors.New("invalid codec ID")
+	}
+
+	result.TotalPacketData = dataPayload[9]
+	if result.TotalPacketData != 1 || result.TotalPacketData != dataPayload[len(dataPayload)-5] {
+		return result, errors.New("total data in payload are not match")
+	}
+
+	result.ResponseType = dataPayload[10]
+	if result.ResponseType != 0x06 && result.ResponseType != 0x05 {
+		return result, fmt.Errorf("invalid response type: 0x%X", result.ResponseType)
+	}
+
+	result.TotalPacketData = dataPayload[11]
+	if len(dataPayload) < 16 {
+		return result, errors.New("payload too short to read command size")
+	}
+
+	return result, nil
 }

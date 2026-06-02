@@ -25,9 +25,9 @@ func ControlStarter(vehicleID *uint32) ([]byte, *model.VehicleStareterUpdate, er
 		controlPin := []byte("setdigout ?")
 		switch starterInfo.ControlStarter {
 		case "PROCESS_ON":
-			response, err = codec.DioOutput(1, true, controlPin)
-		case "PROCESS_OFF":
 			response, err = codec.DioOutput(1, false, controlPin)
+		case "PROCESS_OFF":
+			response, err = codec.DioOutput(1, true, controlPin)
 		default:
 			err = errors.New("there are no process request")
 			return response, vehicleStarterUpdate, err
@@ -61,4 +61,17 @@ func UpdateStarter(vehicleStarterUpdate *model.VehicleStareterUpdate) error {
 	}
 	BroadcastPayload("vehicle1.starter", "status_process", vehicleStarterUpdate)
 	return nil
+}
+
+func ValidatorResponse(payload []byte) (bool, error) {
+	result, err := codec.ParsingResponseStarter(payload)
+	if err != nil {
+		return false, fmt.Errorf("failed to parse response: %w", err)
+	}
+
+	if result.ResponseType == codec.CODECTYPE {
+		return true, nil
+	}
+
+	return false, nil
 }

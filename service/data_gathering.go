@@ -16,15 +16,48 @@ import (
 var logDataGathering *slog.Logger = logger.GetLogger("service data_gathering")
 
 func DataGathering(vehicleID uint32, payload []codec.CodecPayload) {
-	for _, dt := range payload {
-		vehicleInfo, err := repository.GetVehicleDataCalculation(vehicleID)
-		if err != nil {
-			logDataGathering.Warn(fmt.Sprintf("error vehicle calculation info : %s", err))
+	vehicleInfo, err := repository.GetVehicleDataCalculation(vehicleID)
+	if err != nil {
+		logDataGathering.Warn(fmt.Sprintf("error vehicle calculation info: %s", err))
+		return
+	}
+
+	// ToDo:  hardcode for vehicle type Excavator, Wheel Loader, Bulldozer, Grader
+	seenPositions := make(map[string]bool)
+	isExcavator := vehicleInfo.VehicleType == "EXCAVATOR"
+	IsWheelLoader := vehicleInfo.VehicleType == "WHEEL_LOADER"
+	isBulldozer := vehicleInfo.VehicleType == "BULLDOZER"
+	isGradeLoader := vehicleInfo.VehicleType == "GRADER"
+
+	for i := range payload {
+		dt := &payload[i]
+
+		if dt.Latitude.Equal(decimal.Zero) && dt.Longitude.Equal(decimal.Zero) {
+			logDataGathering.Debug("skip zero coordinates")
 			continue
 		}
-		DataPackageDataRaw(vehicleID, &dt)
-		DataVehicleTelemetyryStreamData(vehicleID, &dt, vehicleInfo) // TODO : move to stream data processing service
-		DataVehicleStorage(vehicleID, &dt, vehicleInfo)              // TODO : move to stream data processing service)
+
+		key := fmt.Sprintf("%s:%s:%v", dt.Latitude.String(), dt.Longitude.String(), dt.Timestamp)
+		if _, exists := seenPositions[key]; exists {
+			logDataGathering.Debug(fmt.Sprintf(
+				"skip duplicate coord: lat=%s, lon=%s, ts=%v",
+				dt.Latitude, dt.Longitude, dt.Timestamp,
+			))
+			continue
+		}
+		seenPositions[key] = true
+
+		if isExcavator || IsWheelLoader || isBulldozer || isGradeLoader {
+			processExcavatorHourMeter(vehicleID, dt)
+			dt.Odometer = 0
+		} else {
+			processVehicleOdometer(dt)
+			dt.HourMeter = 0
+		}
+
+		DataPackageDataRaw(vehicleID, dt)
+		DataVehicleTelemetyryStreamData(vehicleID, dt, vehicleInfo)
+		DataVehicleStorage(vehicleID, dt, vehicleInfo)
 	}
 }
 
@@ -45,18 +78,20 @@ func DataPackageDataRaw(vehicleID uint32, data *codec.CodecPayload) {
 		Satelites:   data.Satelites,
 		DataPayload: dataPayload,
 	}
-	go BroadcastPayload("vehicle1.telemetry", "raw", result)
+	go BroadcastPayload("vehicle.telemetry", "raw", result)
 }
 
 func DataVehicleTelemetyryStreamData(vehicleID uint32, data *codec.CodecPayload, vehicleInfo *model.VehicleInfo) {
 	result := new(model.VehicleTelemetyryStreamData)
 	result.Id = vehicleID
+	result.VehicleType = vehicleInfo.VehicleType
 	result.Timestamp = data.Timestamp
 	result.Latitude = data.Latitude
 	result.Longitude = data.Longitude
 
 	var operateStatus bool
-	if val, ok := data.Avl_record["1"].(uint8); ok {
+
+	if val, ok := data.Avl_record["239"].(uint8); ok {
 		if val == 1 {
 			operateStatus = true
 		} else {
@@ -64,13 +99,13 @@ func DataVehicleTelemetyryStreamData(vehicleID uint32, data *codec.CodecPayload,
 		}
 	}
 	var status model.VehicleStatus = "STOPPED"
-	var speedData uint16 = 10
+	var speedData uint16 = 5
 	if vehicleInfo.SpeedMinimumThreshold != nil {
 		speedData = *vehicleInfo.SpeedMinimumThreshold
 	}
 	if operateStatus && data.Speed > speedData {
 		status = "OPERATING"
-	} else if operateStatus && vehicleInfo.VehicleType != "EXCAVATOR" {
+	} else if operateStatus && vehicleInfo.VehicleType == "EXCAVATOR" {
 		status = "OPERATING"
 	} else if operateStatus {
 		status = "IDLE"
@@ -86,18 +121,36 @@ func DataVehicleTelemetyryStreamData(vehicleID uint32, data *codec.CodecPayload,
 		}
 		result.FuelLevel = decimal.NewFromFloat(fuelLevel).Round(6)
 	}
+	fuelTank := decimal.NewFromFloat(vehicleInfo.FuelTank)
+	if fuelTank.IsZero() {
+		result.FuelPercent = decimal.Zero
+	} else {
+		result.FuelPercent = decimal.NewFromFloat(100).Mul(result.FuelLevel).Div(fuelTank).Round(6)
+	}
+	if vehicleInfo.VehicleType == "EXCAVATOR" {
+		result.HourMeter = data.HourMeter
+		result.Odometer = 0
+	} else {
+		result.Odometer = data.Odometer
+		result.HourMeter = 0
+	}
 	result.Speed = uint8(data.Speed)
-	result.Odometer = 10 //ToDo : Need Calculation
-	result.FuelPercent = decimal.NewFromFloat(100).Mul(result.FuelLevel).Div(decimal.NewFromFloat(vehicleInfo.FuelTank)).Round(6)
 	result.Angle = int16(data.Angle)
-	result.OperatingTime = 10 //ToDo : Need Calculation
-	go BroadcastPayload("vehicle1.telemetry", "stream", result)
+	// result.OperatingTime = 10 //ToDo : Need Calculation
+	go BroadcastPayload("vehicle.telemetry", "stream", result)
 }
 
 func DataVehicleStorage(vehicleID uint32, data *codec.CodecPayload, vehicleInfo *model.VehicleInfo) {
 	vehicleTelemetryStorageData := new(model.VehicleTelemetryStorageData)
 	vehicleTelemetryStorageData.VehicleId = vehicleID
 	vehicleTelemetryStorageData.Timestamp = data.Timestamp
+	if vehicleID == 38 {
+		data.Odometer = 0
+	}
+
+	vehicleTelemetryStorageData.VehicleLogsRawPayload.Odometer = data.Odometer
+	vehicleTelemetryStorageData.VehicleLogsRawPayload.HourMeter = data.HourMeter
+	vehicleTelemetryStorageData.VehicleLogsRawPayload.VehicleType = vehicleInfo.VehicleType
 
 	vehicleTelemetryStorageData.VehicleLogsRawPayload.Latitude = data.Latitude
 	vehicleTelemetryStorageData.VehicleLogsRawPayload.Longitude = data.Longitude
@@ -110,7 +163,7 @@ func DataVehicleStorage(vehicleID uint32, data *codec.CodecPayload, vehicleInfo 
 	if val, ok := data.Avl_record["66"].(uint16); ok {
 		vehicleTelemetryStorageData.VehicleLogsRawPayload.PowerInput = val
 	}
-	if val, ok := data.Avl_record["1"].(uint8); ok {
+	if val, ok := data.Avl_record["239"].(uint8); ok {
 		if val == 1 {
 			vehicleTelemetryStorageData.VehicleLogsRawPayload.OperateStatus = true
 		} else {
@@ -132,16 +185,20 @@ func DataVehicleStorage(vehicleID uint32, data *codec.CodecPayload, vehicleInfo 
 	}
 
 	vehicleFuelLogsRaw := new(model.VehicleFuelLogsRawPayload)
-	if val, ok := data.Avl_record["9"].(uint16); ok {
-		var fuelLevel float64 = 0.0
+
+	fuelLevel := 0.0
+	if val, ok := data.Avl_record["9"].(uint16); ok && vehicleInfo.FuelCalibrationCoefficients != nil {
 		for iter, coef := range vehicleInfo.FuelCalibrationCoefficients {
 			fuelLevel += coef * math.Pow(float64(val), float64(iter))
 		}
-		if fuelLevel < 0 {
-			fuelLevel = 0
-		}
-		vehicleFuelLogsRaw.FuelLevel = decimal.NewFromFloat(fuelLevel).Round(6)
 	}
+	if fuelLevel < 0 {
+		fuelLevel = 0
+	}
+
+	// simpan hanya FuelLevel sesuai struct
+	vehicleFuelLogsRaw.FuelLevel = decimal.NewFromFloat(fuelLevel).Round(6)
+
 	vehicleTelemetryStorageData.VehicleFuelLogsRawPayload = vehicleFuelLogsRaw
 
 	vehicleTeltonikaDataRaw := new(model.VehicleTeltonikaDataRawPayload)
@@ -152,5 +209,5 @@ func DataVehicleStorage(vehicleID uint32, data *codec.CodecPayload, vehicleInfo 
 	dataPayload := string(dataPayloadByte)
 	vehicleTeltonikaDataRaw.DataPayload = dataPayload
 	vehicleTelemetryStorageData.VehicleTeltonikaDataRawPayload = vehicleTeltonikaDataRaw
-	go BroadcastPayload("vehicle1.telemetry", "storage", vehicleTelemetryStorageData)
+	go BroadcastPayload("vehicle.telemetry", "storage", vehicleTelemetryStorageData)
 }

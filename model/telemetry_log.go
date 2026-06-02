@@ -19,17 +19,18 @@ type DeviceLogRaw struct {
 }
 
 type VehicleTelemetyryStreamData struct {
-	Id            uint32          `json:"id"`
-	Timestamp     time.Time       `json:"timestamp"`
-	Latitude      decimal.Decimal `json:"latitude"`
-	Longitude     decimal.Decimal `json:"longitude"`
-	Status        VehicleStatus   `json:"status"`
-	FuelLevel     decimal.Decimal `json:"fuel_level"`
-	Speed         uint8           `json:"speed"`
-	Odometer      uint64          `json:"odometer"`
-	FuelPercent   decimal.Decimal `json:"fuel_percent"`
-	Angle         int16           `json:"angle"`
-	OperatingTime uint32          `json:"operating_time"`
+	Id          uint32          `json:"id"`
+	Timestamp   time.Time       `json:"timestamp"`
+	Latitude    decimal.Decimal `json:"latitude"`
+	Longitude   decimal.Decimal `json:"longitude"`
+	Status      VehicleStatus   `json:"status"`
+	FuelLevel   decimal.Decimal `json:"fuel_level"`
+	Speed       uint8           `json:"speed"`
+	Odometer    int64           `json:"odometer"`
+	HourMeter   uint32          `json:"hour_meter"`
+	VehicleType string          `json:"vehicle_type"`
+	FuelPercent decimal.Decimal `json:"fuel_percent"`
+	Angle       int16           `json:"angle"`
 }
 
 type VehicleTelemetryStorageData struct {
@@ -46,6 +47,9 @@ type VehicleLogsRawPayload struct {
 	Altitude          uint32          `json:"altitude"`
 	Angle             int16           `json:"angle"`
 	Speed             uint8           `json:"speed"`
+	Odometer          int64           `json:"odometer"`
+	HourMeter         uint32          `json:"hour_meter"`
+	VehicleType       string          `json:"vehicle_type"`
 	BatteryVoltage    uint16          `json:"battery_voltage"`
 	PowerInput        uint16          `json:"power_input"`
 	OperateStatus     bool            `json:"operate_status"`

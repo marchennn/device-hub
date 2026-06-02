@@ -4,6 +4,7 @@ import (
 	"device_hub_service/config"
 	"device_hub_service/connection"
 	"device_hub_service/database"
+	"device_hub_service/redist"
 	server_tcp "device_hub_service/server"
 	"device_hub_service/util/logger"
 	"fmt"
@@ -29,6 +30,10 @@ func main() {
 	defer func() {
 		log.Error(">>>>>stop service<<<<<")
 	}()
+	redist.SetMessangerRD(cf.REDIST_HOST, cf.REDIST_PORT)
+	redis := redist.GetRedis()
+	redis.Connect()
+	defer redis.Close()
 	database.SetDBCredsURL(cf.DATABASE_URL)
 	db := database.GetDBCreds()
 	db.Connect()
@@ -37,7 +42,6 @@ func main() {
 	mg := connection.GetMessageBroker()
 	mg.Connect()
 	defer mg.Close()
-
 	tcp := server_tcp.GetTcpServer(cf.SERVER_HOST, cf.SERVER_PORT)
 	tcp.Start()
 	msg := <-tcp.Done

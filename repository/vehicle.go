@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"fmt"
 	"device_hub_service/database"
 	"device_hub_service/model"
 )
@@ -10,7 +11,7 @@ func GetVehicleDataCalculation(vehicleID uint32) (*model.VehicleInfo, error) {
 	db := database.GetDBCreds().Pool
 	data := model.VehicleInfo{}
 	err := db.QueryRow(context.Background(), `
-		SELECT vm.vehicle_type,vg.speed_minimum_threshold, vm.fuel_tank,vf.fuel_calibration_coefficients
+		SELECT vm.vehicle_type, vg.speed_minimum_threshold, vg.hourmeter, vm.fuel_tank, vf.fuel_calibration_coefficients
 		FROM vehicles AS veh
 		INNER JOIN vehicle_models AS vm ON vm.id=veh.vehicle_model_id
 		INNER JOIN vehicle_fuel_coefficients AS vf ON vf.vehicle_id=veh.id
@@ -19,6 +20,7 @@ func GetVehicleDataCalculation(vehicleID uint32) (*model.VehicleInfo, error) {
 		LIMIT 1
 	`, vehicleID).Scan(&data.VehicleType,
 		&data.SpeedMinimumThreshold,
+		&data.HourMeter,
 		&data.FuelTank,
 		&data.FuelCalibrationCoefficients)
 	if err != nil {
@@ -61,3 +63,31 @@ func PutVehicleDataStarter(vehicleStarterUpdate *model.VehicleStareterUpdate) er
 		vehicleStarterUpdate.CreatedAt)
 	return err
 }
+
+
+func GetVehicleDataLastLog(vehicleID uint32) (model.LastState, error) {
+	db := database.GetDBCreds().Pool
+	data := model.LastState{}
+
+	query := `
+		SELECT latitude, longitude, timestamp, odometer
+		FROM vehicle_log_aggregates 
+		WHERE vehicle_id = $1
+		ORDER BY timestamp DESC
+		LIMIT 1
+	`
+
+	err := db.QueryRow(context.Background(), query, vehicleID).Scan(
+		&data.Latitude,
+		&data.Longitude,
+		&data.Timestamp,
+		&data.Odometer,
+	)
+
+	if err != nil {
+		return model.LastState{}, fmt.Errorf("get last log failed: %w", err)
+	}
+
+	return data, nil
+}
+
