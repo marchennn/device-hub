@@ -25,7 +25,8 @@ func DataGathering(vehicleID uint32, payload []codec.CodecPayload) {
 	usesHourMeter := vehicleInfo.VehicleType == "EXCAVATOR" ||
 		vehicleInfo.VehicleType == "WHEEL_LOADER" ||
 		vehicleInfo.VehicleType == "BULLDOZER" ||
-		vehicleInfo.VehicleType == "GRADER"
+		vehicleInfo.VehicleType == "GRADER" ||
+		vehicleInfo.VehicleType == "WHEEL_TRACKTOR"
 
 	seenPositions := make(map[string]bool)
 

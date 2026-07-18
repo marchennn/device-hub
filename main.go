@@ -6,6 +6,7 @@ import (
 	"device_hub_service/database"
 	"device_hub_service/redist"
 	server_tcp "device_hub_service/server"
+	"device_hub_service/service"
 	"device_hub_service/util/logger"
 	"fmt"
 	"log/slog"
@@ -42,6 +43,9 @@ func main() {
 	mg := connection.GetMessageBroker()
 	mg.Connect()
 	defer mg.Close()
+	// TODO: switch back to service.StartStarterConsumer() (RabbitMQ live
+	// trigger) once the BE side publishing starter-control events is ready.
+	service.StartStarterPoller()
 	tcp := server_tcp.GetTcpServer(cf.SERVER_HOST, cf.SERVER_PORT)
 	tcp.Start()
 	msg := <-tcp.Done

@@ -11,9 +11,9 @@ import (
 
 var logService *slog.Logger = logger.GetLogger("service codec")
 
-func CodecHandler(vehicleID **uint32, payload []byte, totalByte int) ([]byte, bool) {
+func CodecHandler(vehicleID **uint32, packet []byte) ([]byte, bool) {
 	dataResponse := make([]byte, 1)
-	if imeiResult, err := codec.ParsingImei(payload[:totalByte]); err == nil {
+	if imeiResult, err := codec.ParsingImei(packet); err == nil {
 		logService.Info(fmt.Sprintf("device %s connected", imeiResult))
 		vehiclIDFetch, err := repository.GetVehicleIDByIMEI(imeiResult)
 		if err != nil {
@@ -31,7 +31,7 @@ func CodecHandler(vehicleID **uint32, payload []byte, totalByte int) ([]byte, bo
 		return dataResponse, false
 	}
 
-	if dataPayload, err := codec.ParsingPayload(payload[:totalByte]); err == nil {
+	if dataPayload, err := codec.ParsingPayload(packet); err == nil {
 		logService.Info(fmt.Sprintf("vehicle %d using protocol codec %X", **vehicleID, dataPayload.CodecType))
 		go DataGathering(**vehicleID, dataPayload.Payload)
 		dataResponse = make([]byte, 4)

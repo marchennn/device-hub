@@ -63,6 +63,16 @@ func UpdateStarter(vehicleStarterUpdate *model.VehicleStareterUpdate) error {
 	return nil
 }
 
+// HasPendingStarterControl reports whether the latest starter-control row
+// for vehicleID is still awaiting delivery (PROCESS_ON / PROCESS_OFF).
+func HasPendingStarterControl(vehicleID uint32) bool {
+	starterInfo, err := repository.GetVehicleDataStarter(vehicleID)
+	if err != nil {
+		return false
+	}
+	return starterInfo.ControlStarter == "PROCESS_ON" || starterInfo.ControlStarter == "PROCESS_OFF"
+}
+
 func ValidatorResponse(payload []byte) (bool, error) {
 	result, err := codec.ParsingResponseStarter(payload)
 	if err != nil {
