@@ -76,7 +76,3 @@ func GetRedis() *RedisClient {
 	})
 	return redisInstance
 }
-
-func Context() context.Context {
-	return redisCtx
-}

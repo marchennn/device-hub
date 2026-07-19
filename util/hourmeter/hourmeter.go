@@ -13,10 +13,5 @@ func HourMeter(lastTimestamp, currentTimestamp time.Time, lastHourMeter uint32) 
 	// calculate time difference in seconds
 	diff := currentTimestamp.Sub(lastTimestamp).Seconds()
 
-	// const maxSecondsDiff = 86400.0
-	// if diff > maxSecondsDiff {
-	// 	return lastHourMeter
-	// }
-
 	return lastHourMeter + uint32(diff)
 }

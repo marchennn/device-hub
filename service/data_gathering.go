@@ -9,24 +9,48 @@ import (
 	"fmt"
 	"log/slog"
 	"math"
+	"sync"
 
 	"github.com/shopspring/decimal"
 )
 
 var logDataGathering *slog.Logger = logger.GetLogger("service data_gathering")
 
+// vehicleLocks serializes DataGathering per vehicleID. Each packet is
+// dispatched via its own goroutine (see codec.go), so without this,
+// back-to-back packets for the same vehicle can run concurrently and race
+// on the Redis-cached hour meter state (read-modify-write), silently
+// dropping increments.
+var vehicleLocks sync.Map // map[uint32]*sync.Mutex
+
+func lockVehicle(vehicleID uint32) func() {
+	v, _ := vehicleLocks.LoadOrStore(vehicleID, &sync.Mutex{})
+	mu := v.(*sync.Mutex)
+	mu.Lock()
+	return mu.Unlock
+}
+
+// usesHourMeter reports whether vehicleType is heavy equipment that can be
+// "operating" while stationary (e.g. an excavator digging in place), so
+// hour-meter accounting and OPERATING status must not depend on GPS speed.
+func usesHourMeter(vehicleType string) bool {
+	switch vehicleType {
+	case "EXCAVATOR", "WHEEL_LOADER", "BULLDOZER", "GRADER", "WHEEL_TRACKTOR":
+		return true
+	default:
+		return false
+	}
+}
+
 func DataGathering(vehicleID uint32, payload []codec.CodecPayload) {
+	unlock := lockVehicle(vehicleID)
+	defer unlock()
+
 	vehicleInfo, err := repository.GetVehicleDataCalculation(vehicleID)
 	if err != nil {
 		logDataGathering.Warn(fmt.Sprintf("error vehicle calculation info: %s", err))
 		return
 	}
-
-	usesHourMeter := vehicleInfo.VehicleType == "EXCAVATOR" ||
-		vehicleInfo.VehicleType == "WHEEL_LOADER" ||
-		vehicleInfo.VehicleType == "BULLDOZER" ||
-		vehicleInfo.VehicleType == "GRADER" ||
-		vehicleInfo.VehicleType == "WHEEL_TRACKTOR"
 
 	seenPositions := make(map[string]bool)
 
@@ -48,7 +72,7 @@ func DataGathering(vehicleID uint32, payload []codec.CodecPayload) {
 		}
 		seenPositions[key] = true
 
-		if usesHourMeter {
+		if usesHourMeter(vehicleInfo.VehicleType) {
 			processExcavatorHourMeter(vehicleID, dt)
 			dt.Odometer = 0
 		} else {
@@ -116,7 +140,7 @@ func DataVehicleTelemetryStreamData(vehicleID uint32, data *codec.CodecPayload, 
 	}
 
 	var status model.VehicleStatus = "STOPPED"
-	if operateStatus && (data.Speed > speedThreshold || vehicleInfo.VehicleType == "EXCAVATOR") {
+	if operateStatus && (data.Speed > speedThreshold || usesHourMeter(vehicleInfo.VehicleType)) {
 		status = "OPERATING"
 	} else if operateStatus {
 		status = "IDLE"
@@ -140,9 +164,6 @@ func DataVehicleTelemetryStreamData(vehicleID uint32, data *codec.CodecPayload, 
 }
 
 func DataVehicleStorage(vehicleID uint32, data *codec.CodecPayload, vehicleInfo *model.VehicleInfo) {
-	if vehicleID == 38 {
-		data.Odometer = 0
-	}
 
 	storage := new(model.VehicleTelemetryStorageData)
 	storage.VehicleId = vehicleID

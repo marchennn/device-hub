@@ -28,6 +28,7 @@ func (server *ServerTcp) Start() {
 			conn, err := listener.Accept()
 			if err != nil {
 				server.Done <- fmt.Sprintf("error tcp connection : %s", err)
+				continue
 			}
 			go controller.CodecConn(conn)
 		}

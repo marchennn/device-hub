@@ -2,7 +2,6 @@ package repository
 
 import (
 	"context"
-	"fmt"
 	"device_hub_service/database"
 	"device_hub_service/model"
 )
@@ -62,32 +61,5 @@ func PutVehicleDataStarter(vehicleStarterUpdate *model.VehicleStareterUpdate) er
 		vehicleStarterUpdate.VehicleID,
 		vehicleStarterUpdate.CreatedAt)
 	return err
-}
-
-
-func GetVehicleDataLastLog(vehicleID uint32) (model.LastState, error) {
-	db := database.GetDBCreds().Pool
-	data := model.LastState{}
-
-	query := `
-		SELECT latitude, longitude, timestamp, odometer
-		FROM vehicle_log_aggregates 
-		WHERE vehicle_id = $1
-		ORDER BY timestamp DESC
-		LIMIT 1
-	`
-
-	err := db.QueryRow(context.Background(), query, vehicleID).Scan(
-		&data.Latitude,
-		&data.Longitude,
-		&data.Timestamp,
-		&data.Odometer,
-	)
-
-	if err != nil {
-		return model.LastState{}, fmt.Errorf("get last log failed: %w", err)
-	}
-
-	return data, nil
 }
 

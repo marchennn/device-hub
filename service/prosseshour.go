@@ -7,6 +7,13 @@ import (
 	"fmt"
 )
 
+// maxHourMeterGapSeconds bounds how much elapsed time between two ON packets
+// gets counted as engine-running time. A gap larger than this almost always
+// means the device was disconnected (not that the engine ran unattended for
+// that long), so the baseline is reset to now instead of accumulating the
+// whole gap.
+const maxHourMeterGapSeconds = 86400.0 // 24h
+
 func processExcavatorHourMeter(vehicleID uint32, dt *codec.CodecPayload) {
 	logDataGathering.Debug(fmt.Sprintf("[HM] Start process vehicleID=%d timestamp=%v", vehicleID, dt.Timestamp))
 
@@ -34,6 +41,13 @@ func processExcavatorHourMeter(vehicleID uint32, dt *codec.CodecPayload) {
 	timeDiff := dt.Timestamp.Sub(lastStateHourMeter.Timestamp).Seconds()
 	logDataGathering.Debug(fmt.Sprintf("[HM] Δt = %.0f seconds", timeDiff))
 
+	if timeDiff > maxHourMeterGapSeconds {
+		logDataGathering.Warn(fmt.Sprintf("[HM] vehicleID=%d gap too large (%.0fs), resetting baseline without accumulating", vehicleID, timeDiff))
+		dt.HourMeter = lastStateHourMeter.HourMeter
+		saveHourMeterState(vehicleID, dt)
+		return
+	}
+
 	newHM := HourMeter.HourMeter(
 		lastStateHourMeter.Timestamp,
 		dt.Timestamp,
@@ -49,7 +63,11 @@ func processExcavatorHourMeter(vehicleID uint32, dt *codec.CodecPayload) {
 	}
 
 	dt.HourMeter = newHM
+	saveHourMeterState(vehicleID, dt)
+	logDataGathering.Info(fmt.Sprintf("[HM] vehicleID=%d saved new hour meter state (Δt=%.0fs, newHM=%d)", vehicleID, timeDiff, dt.HourMeter))
+}
 
+func saveHourMeterState(vehicleID uint32, dt *codec.CodecPayload) {
 	newState := &model.VehicleLastStateHour{
 		Latitude:      dt.Latitude,
 		Longitude:     dt.Longitude,
@@ -59,7 +77,5 @@ func processExcavatorHourMeter(vehicleID uint32, dt *codec.CodecPayload) {
 	}
 	if err := SaveLastStateHourMeter(vehicleID, newState); err != nil {
 		logDataGathering.Warn(fmt.Sprintf("[HM] failed to save hour meter state: %s", err))
-	} else {
-		logDataGathering.Info(fmt.Sprintf("[HM] vehicleID=%d saved new hour meter state (Δt=%.0fs, newHM=%d)", vehicleID, timeDiff, dt.HourMeter))
 	}
 }
