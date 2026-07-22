@@ -2,6 +2,7 @@ package codec
 
 import (
 	"bytes"
+	"device_hub_service/model"
 	crcibm "device_hub_service/util/crc"
 	"encoding/binary"
 	"errors"
@@ -11,6 +12,85 @@ import (
 
 	"github.com/shopspring/decimal"
 )
+
+// OBD (II) AVL IDs, per Teltonika's documented OBD element list:
+// https://wiki.teltonika-gps.com/view/Teltonika_Data_Sending_Parameters_ID
+//
+// TODO: only the AVL IDs below are backed by Teltonika's standard OBD (II)
+// element list. The remaining trackerv2_dev.vehicle_obd_raw columns — dtc,
+// oil_pressure, engine_hour_total, vehicle_odometer_reading, fuel_used_today,
+// average_fuel_consumption, calculated_instant_fuel_consumption,
+// commanded_boost_pressure_a/b, boost_pressure_sensor_a/b,
+// transmission_actual_gear, relative_accelerator_pedal_position,
+// exhaust_pressure_sensor_bank_1/2, exhaust_gas_temperature_bank_*_sensor_*,
+// def_tank_temperature, def_tank_level, dpf_gpf_soot,
+// dpf_regenerative_in_progress, nox_sensor_concentration_bank_1_sensor_* —
+// are not part of that standard list; they look like device/firmware
+// specific truck-CAN elements. Their AVL IDs are unconfirmed, so
+// ParseOBDData leaves those fields at zero value until the correct IDs are
+// supplied.
+const (
+	avlOBDEngineLoad           = "31"
+	avlOBDEngineCoolantTemp    = "32"
+	avlOBDFuelPressure         = "34"
+	avlOBDEngineRPM            = "36"
+	avlOBDIntakeAirTemp        = "39"
+	avlOBDFuelLevel            = "48"
+	avlOBDControlModuleVoltage = "51"
+	avlOBDEngineOilTemp        = "58"
+	avlOBDEngineFuelRate       = "60"
+)
+
+// ParseOBDData extracts the known OBD (II) AVL elements out of a decoded
+// Codec8/8E AVL record into model.VehicleOBDLogsRawPayload. It returns nil
+// when the record carries none of the known OBD AVL IDs, so callers can skip
+// storing/broadcasting OBD data for packets that don't include any.
+func ParseOBDData(avlRecord map[string]interface{}) *model.VehicleOBDLogsRawPayload {
+	obd := new(model.VehicleOBDLogsRawPayload)
+	found := false
+
+	if val, ok := avlRecord[avlOBDEngineLoad].(uint8); ok {
+		obd.CalculatedEngineLoadValue = decimal.NewFromInt(int64(val))
+		found = true
+	}
+	if val, ok := avlRecord[avlOBDEngineCoolantTemp].(uint8); ok {
+		obd.EngineCoolantTemperature = int16(int8(val))
+		found = true
+	}
+	if val, ok := avlRecord[avlOBDFuelPressure].(uint16); ok {
+		obd.FuelPressure = decimal.NewFromInt(int64(val))
+		found = true
+	}
+	if val, ok := avlRecord[avlOBDEngineRPM].(uint16); ok {
+		obd.EngineRPM = val
+		found = true
+	}
+	if val, ok := avlRecord[avlOBDIntakeAirTemp].(uint8); ok {
+		obd.IntakeAirTemperature = int16(int8(val))
+		found = true
+	}
+	if val, ok := avlRecord[avlOBDFuelLevel].(uint8); ok {
+		obd.FuelLevelPercent = decimal.NewFromInt(int64(val))
+		found = true
+	}
+	if val, ok := avlRecord[avlOBDControlModuleVoltage].(uint16); ok {
+		obd.OBDModuleVoltage = decimal.NewFromInt(int64(val)).Div(decimal.NewFromInt(1000))
+		found = true
+	}
+	if val, ok := avlRecord[avlOBDEngineOilTemp].(uint8); ok {
+		obd.OilTemperature = int16(int8(val))
+		found = true
+	}
+	if val, ok := avlRecord[avlOBDEngineFuelRate].(uint16); ok {
+		obd.CalculatedInstantFuelRate = decimal.NewFromInt(int64(val)).Div(decimal.NewFromInt(100))
+		found = true
+	}
+
+	if !found {
+		return nil
+	}
+	return obd
+}
 
 func ParsingImei(dataPayload []byte) (string, error) {
 	var imei string

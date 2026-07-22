@@ -202,6 +202,9 @@ func DataVehicleStorage(vehicleID uint32, data *codec.CodecPayload, vehicleInfo 
 		FuelLevel: calcFuelLevel(data.Avl_record, vehicleInfo.FuelCalibrationCoefficients),
 	}
 
+	// nil when the packet carries none of the known OBD AVL IDs.
+	storage.VehicleOBDLogsRawPayload = codec.ParseOBDData(data.Avl_record)
+
 	dataPayloadByte, err := json.Marshal(data)
 	if err != nil {
 		logDataGathering.Warn(fmt.Sprintf("error json data payload : %s", err))
