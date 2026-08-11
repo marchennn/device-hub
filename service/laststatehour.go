@@ -43,6 +43,17 @@ func GetLastStateHourMeter(vehicleID uint32) *model.VehicleLastStateHour {
 	return &state
 }
 
+// InvalidateLastStateHourMeter drops the cached last-state for vehicleID so
+// the next telemetry packet falls back to GetLastStateHourMeterDB and picks
+// up whatever value was last written to the DB (e.g. a manual correction
+// made from the front end). Deleting a missing key is a no-op, so this is
+// safe to call even if nothing was cached.
+func InvalidateLastStateHourMeter(vehicleID uint32) error {
+	key := getLastStateHourKey(vehicleID)
+	redis := redist.GetRedis().Client
+	return redis.Del(context.Background(), key).Err()
+}
+
 func GetLastStateHourMeterDB(vehicleID uint32) (uint32, error) {
 	vehicleInfo, err := repository.GetVehicleDataCalculation(vehicleID)
 	if err != nil {

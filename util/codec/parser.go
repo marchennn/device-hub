@@ -30,6 +30,7 @@ import (
 // ParseOBDData leaves those fields at zero value until the correct IDs are
 // supplied.
 const (
+	avlOBDNumberOfDTCs         = "30"
 	avlOBDEngineLoad           = "31"
 	avlOBDEngineCoolantTemp    = "32"
 	avlOBDFuelPressure         = "34"
