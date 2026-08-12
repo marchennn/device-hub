@@ -219,7 +219,7 @@ func DataVehicleStorage(vehicleID uint32, data *codec.CodecPayload, vehicleInfo 
 	if val, ok := data.Avl_record["239"].(uint8); ok {
 		raw.OperateStatus = val == 1
 	}
-	if val, ok := data.Avl_record["2"].(uint8); ok {
+	if val, ok := data.Avl_record["1"].(uint8); ok {
 		raw.DigitalInput2 = val == 1
 	}
 	if val, ok := data.Avl_record["21"].(uint8); ok {
