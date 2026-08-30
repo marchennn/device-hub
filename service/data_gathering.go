@@ -121,6 +121,32 @@ func DataPackageDataRaw(vehicleID uint32, data *codec.CodecPayload) {
 	go BroadcastPayload("vehicle.telemetry", "raw", result)
 }
 
+func determineVehicleStatus(
+	vehicleType string,
+	ignition bool,
+	digitalInput1 bool,
+	speed uint16,
+	speedThreshold uint16,
+) model.VehicleStatus {
+	if !ignition {
+		return "STOPPED"
+	}
+
+	if vehicleType == "EXCAVATOR" {
+		if digitalInput1 {
+			return "OPERATING"
+		}
+
+		return "IDLE"
+	}
+
+	if speed > speedThreshold || usesHourMeter(vehicleType) {
+		return "OPERATING"
+	}
+
+	return "IDLE"
+}
+
 func DataVehicleTelemetryStreamData(vehicleID uint32, data *codec.CodecPayload, vehicleInfo *model.VehicleInfo) {
 	result := new(model.VehicleTelemetryStreamData)
 	result.Id = vehicleID
@@ -129,9 +155,14 @@ func DataVehicleTelemetryStreamData(vehicleID uint32, data *codec.CodecPayload, 
 	result.Latitude = data.Latitude
 	result.Longitude = data.Longitude
 
-	var operateStatus bool
+	var ignition bool
 	if val, ok := data.Avl_record["239"].(uint8); ok {
-		operateStatus = val == 1
+		ignition = val == 1
+	}
+
+	var digitalInput1 bool
+	if val, ok := data.Avl_record["1"].(uint8); ok {
+		digitalInput1 = val == 1
 	}
 
 	speedThreshold := uint16(5)
@@ -139,13 +170,13 @@ func DataVehicleTelemetryStreamData(vehicleID uint32, data *codec.CodecPayload, 
 		speedThreshold = *vehicleInfo.SpeedMinimumThreshold
 	}
 
-	var status model.VehicleStatus = "STOPPED"
-	if operateStatus && (data.Speed > speedThreshold || usesHourMeter(vehicleInfo.VehicleType)) {
-		status = "OPERATING"
-	} else if operateStatus {
-		status = "IDLE"
-	}
-	result.Status = status
+	result.Status = determineVehicleStatus(
+		vehicleInfo.VehicleType,
+		ignition,
+		digitalInput1,
+		data.Speed,
+		speedThreshold,
+	)
 
 	result.FuelLevel = calcFuelLevel(data.Avl_record, vehicleInfo.FuelCalibrationCoefficients)
 	fuelTank := decimal.NewFromFloat(vehicleInfo.FuelTank)
@@ -188,7 +219,7 @@ func DataVehicleStorage(vehicleID uint32, data *codec.CodecPayload, vehicleInfo 
 	if val, ok := data.Avl_record["239"].(uint8); ok {
 		raw.OperateStatus = val == 1
 	}
-	if val, ok := data.Avl_record["2"].(uint8); ok {
+	if val, ok := data.Avl_record["1"].(uint8); ok {
 		raw.DigitalInput2 = val == 1
 	}
 	if val, ok := data.Avl_record["21"].(uint8); ok {
