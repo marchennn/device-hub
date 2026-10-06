@@ -81,10 +81,13 @@ type VehicleOBDLogsRawPayload struct {
 	OilPressure                        decimal.Decimal `json:"oil_pressure"`
 	OilTemperature                     int16           `json:"oil_temperature"`
 	EngineHourTotal                    decimal.Decimal `json:"engine_hour_total"`
+	EngineHourTotalCounted             decimal.Decimal `json:"engine_hour_total_counted"`
 	VehicleOdometerReading             decimal.Decimal `json:"vehicle_odometer_reading"`
 	FuelLevelPercent                   decimal.Decimal `json:"fuel_level_percent"`
 	FuelPressure                       decimal.Decimal `json:"fuel_pressure"`
 	FuelUsedToday                      decimal.Decimal `json:"fuel_used_today"`
+	FuelConsumed                       decimal.Decimal `json:"fuel_consumed"`
+	FuelConsumedCounted                decimal.Decimal `json:"fuel_consumed_counted"`
 	AverageFuelConsumption             decimal.Decimal `json:"average_fuel_consumption"`
 	CalculatedInstantFuelRate          decimal.Decimal `json:"calculated_instant_fuel_rate"`
 	CalculatedInstantFuelConsumption   decimal.Decimal `json:"calculated_instant_fuel_consumption"`

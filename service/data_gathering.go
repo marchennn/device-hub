@@ -30,8 +30,6 @@ func lockVehicle(vehicleID uint32) func() {
 	return mu.Unlock
 }
 
-// usesHourMeter reports whether vehicleType is heavy equipment that can be
-// "operating" while stationary (e.g. an excavator digging in place), so
 // hour-meter accounting and OPERATING status must not depend on GPS speed.
 func usesHourMeter(vehicleType string) bool {
 	switch vehicleType {
@@ -73,7 +71,15 @@ func DataGathering(vehicleID uint32, payload []codec.CodecPayload) {
 		seenPositions[key] = true
 
 		if usesHourMeter(vehicleInfo.VehicleType) {
-			processExcavatorHourMeter(vehicleID, dt)
+			hourMeter, overridden := uint32(0), false
+			if vehicleInfo.HasOBD {
+				hourMeter, overridden = codec.EngineHourTotalCountedSeconds(dt.Avl_record)
+			}
+			if overridden {
+				dt.HourMeter = hourMeter
+			} else {
+				processExcavatorHourMeter(vehicleID, dt)
+			}
 			dt.Odometer = 0
 		} else {
 			processVehicleOdometer(dt)
@@ -99,6 +105,31 @@ func calcFuelLevel(avlRecord map[string]any, coefficients []float64) decimal.Dec
 		level = 0
 	}
 	return decimal.NewFromFloat(level).Round(6)
+}
+
+// resolveFuelLevel returns fuel level in liters and fuel percent, preferring
+// the CAN adapters Fuel Level (AVL 89) over the calibrated analog-sensor
+// estimate whenever the vehicle has an OBD/CAN device attached (hasOBD) and
+// the packet carries it, since it comes straight from the vehicle instead of
+// a derived approximation.
+func resolveFuelLevel(avlRecord map[string]any, hasOBD bool, fuelTank float64, coefficients []float64) (decimal.Decimal, decimal.Decimal) {
+	tank := decimal.NewFromFloat(fuelTank)
+
+	if hasOBD {
+		if percent, ok := codec.CANFuelLevelPercent(avlRecord); ok {
+			fuelPercent := decimal.NewFromInt(int64(percent))
+			if tank.IsZero() {
+				return decimal.Zero, fuelPercent
+			}
+			return fuelPercent.Mul(tank).Div(decimal.NewFromInt(100)).Round(6), fuelPercent
+		}
+	}
+
+	fuelLevel := calcFuelLevel(avlRecord, coefficients)
+	if tank.IsZero() {
+		return fuelLevel, decimal.Zero
+	}
+	return fuelLevel, decimal.NewFromInt(100).Mul(fuelLevel).Div(tank).Round(6)
 }
 
 func DataPackageDataRaw(vehicleID uint32, data *codec.CodecPayload) {
@@ -178,13 +209,7 @@ func DataVehicleTelemetryStreamData(vehicleID uint32, data *codec.CodecPayload, 
 		speedThreshold,
 	)
 
-	result.FuelLevel = calcFuelLevel(data.Avl_record, vehicleInfo.FuelCalibrationCoefficients)
-	fuelTank := decimal.NewFromFloat(vehicleInfo.FuelTank)
-	if fuelTank.IsZero() {
-		result.FuelPercent = decimal.Zero
-	} else {
-		result.FuelPercent = decimal.NewFromFloat(100).Mul(result.FuelLevel).Div(fuelTank).Round(6)
-	}
+	result.FuelLevel, result.FuelPercent = resolveFuelLevel(data.Avl_record, vehicleInfo.HasOBD, vehicleInfo.FuelTank, vehicleInfo.FuelCalibrationCoefficients)
 
 	result.Odometer = data.Odometer
 	result.HourMeter = data.HourMeter
@@ -229,12 +254,13 @@ func DataVehicleStorage(vehicleID uint32, data *codec.CodecPayload, vehicleInfo 
 		raw.IgnitionOnCounter = val
 	}
 
+	fuelLevel, _ := resolveFuelLevel(data.Avl_record, vehicleInfo.HasOBD, vehicleInfo.FuelTank, vehicleInfo.FuelCalibrationCoefficients)
 	storage.VehicleFuelLogsRawPayload = &model.VehicleFuelLogsRawPayload{
-		FuelLevel: calcFuelLevel(data.Avl_record, vehicleInfo.FuelCalibrationCoefficients),
+		FuelLevel: fuelLevel,
 	}
 
 	// nil when the packet carries none of the known OBD AVL IDs.
-	storage.VehicleOBDLogsRawPayload = codec.ParseOBDData(data.Avl_record)
+	storage.VehicleOBDLogsRawPayload = codec.ParseOBDData(data.Avl_record, vehicleInfo.HasOBD)
 
 	dataPayloadByte, err := json.Marshal(data)
 	if err != nil {

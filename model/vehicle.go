@@ -6,6 +6,11 @@ import (
 	"github.com/shopspring/decimal"
 )
 
+// FeatureIDOBD is the vehicle_features.feature_id marking a vehicle as
+// having an OBD dongle attached, gating the OBD (II)-only AVL elements in
+// util/codec.ParseOBDData (CAN adapters elements don't need it).
+const FeatureIDOBD = 3
+
 type VehicleStatus string
 type VehicleInfo struct {
 	VehicleType                 string
@@ -13,6 +18,7 @@ type VehicleInfo struct {
 	HourMeter                   uint32
 	FuelTank                    float64
 	FuelCalibrationCoefficients []float64
+	HasOBD                      bool
 }
 
 type LastState struct {
