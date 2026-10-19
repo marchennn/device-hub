@@ -15,10 +15,16 @@ func DioOutput(pin uint8, output bool, controlPin []byte) ([]byte, error) {
 	} else {
 		controlPin[11-pin] = '0'
 	}
+	return buildCodec12Command(controlPin), nil
+}
+
+// buildCodec12Command wraps a text command into a Codec12 command frame
+// (type 0x05): preamble, length, payload, CRC.
+func buildCodec12Command(command []byte) []byte {
 	sizePayloadBytes := make([]byte, 4)
-	binary.BigEndian.PutUint32(sizePayloadBytes, uint32(len(controlPin)))
+	binary.BigEndian.PutUint32(sizePayloadBytes, uint32(len(command)))
 	payload := append([]byte{0x0C, 0x01, 0x05}, sizePayloadBytes...)
-	payload = append(payload, controlPin...)
+	payload = append(payload, command...)
 	payload = append(payload, 0x01)
 
 	crc := crcibm.CRCCalculate(payload)
@@ -31,7 +37,7 @@ func DioOutput(pin uint8, output bool, controlPin []byte) ([]byte, error) {
 	packetData := append([]byte{0, 0, 0, 0}, payloadSizeBytes...)
 	packetData = append(packetData, payload...)
 	packetData = append(packetData, crcBytes...)
-	return packetData, nil
+	return packetData
 }
 
 // Response Codec 12

@@ -34,6 +34,7 @@ func CodecHandler(vehicleID **uint32, packet []byte) ([]byte, bool) {
 	if dataPayload, err := codec.ParsingPayload(packet); err == nil {
 		logService.Info(fmt.Sprintf("vehicle %d using protocol codec %X", **vehicleID, dataPayload.CodecType))
 		go DataGathering(**vehicleID, dataPayload.Payload)
+		go PublishGeofenceEvents(**vehicleID, dataPayload.Payload)
 		dataResponse = make([]byte, 4)
 		binary.BigEndian.PutUint32(dataResponse, uint32(dataPayload.TotalPacketData))
 		return dataResponse, true

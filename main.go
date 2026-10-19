@@ -46,6 +46,7 @@ func main() {
 	// TODO: switch back to service.StartStarterConsumer() (RabbitMQ live
 	// trigger) once the BE side publishing starter-control events is ready.
 	service.StartStarterPoller()
+	service.StartGeofenceConsumer()
 	service.StartHourMeterConsumer()
 	tcp := server_tcp.GetTcpServer(cf.SERVER_HOST, cf.SERVER_PORT)
 	tcp.Start()

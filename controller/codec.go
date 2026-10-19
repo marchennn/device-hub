@@ -75,12 +75,13 @@ func CodecConn(conn net.Conn) {
 					wasInterrupt := interrupting
 					interrupting = false
 					if wasInterrupt {
-						logCodec.Info("live trigger received, checking starter control")
+						logCodec.Info("live trigger received, checking pending controls")
 					} else {
-						logCodec.Info("Read timeout, checking starter control")
+						logCodec.Info("Read timeout, checking pending controls")
 					}
 					if vehicleID != nil {
 						deliverStarterControl(conn, *vehicleID)
+						deliverGeofenceControl(conn, *vehicleID)
 					}
 					armRead()
 					continue
@@ -137,6 +138,7 @@ func CodecConn(conn net.Conn) {
 						if service.HasPendingStarterControl(*vehicleID) {
 							deliverStarterControl(conn, *vehicleID)
 						}
+						deliverGeofenceControl(conn, *vehicleID)
 					}
 				}
 			}
