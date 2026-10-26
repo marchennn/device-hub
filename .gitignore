@@ -1,6 +1,7 @@
 .env
 docker-compose.yml
 device_hub_service
+device-hub-dev
 venv
 .claude
 prisma
