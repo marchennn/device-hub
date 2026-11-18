@@ -38,8 +38,11 @@ func BuildGeofenceCommand(t *model.GeofenceTask) ([]byte, error) {
 }
 
 func MarkGeofenceSolved(t *model.GeofenceTask, attempts int) error {
+	if err := repository.MarkGeofenceTaskSolved(t.ControlID, attempts); err != nil {
+		return err
+	}
 	logGeofence.Info(fmt.Sprintf("vehicle %d geofence %d (slot %d) solved after %d attempt(s)", t.VehicleID, t.GeofenceID, *t.Slot, attempts))
-	return repository.MarkGeofenceTaskSolved(t.ControlID, attempts)
+	return nil
 }
 
 func MarkGeofenceFailed(t *model.GeofenceTask, attempts int, reason string) error {
