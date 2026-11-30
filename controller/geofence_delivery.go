@@ -66,7 +66,7 @@ func sendGeofence(conn net.Conn, task *model.GeofenceTask, command []byte) bool 
 			continue
 		}
 
-		ok, err := service.ValidatorResponse(packet)
+		ok, err := service.ValidateGeofenceAck(packet, command)
 		if err != nil {
 			lastErr = fmt.Sprintf("parse response error: %s", err)
 			logCodec.Warn(fmt.Sprintf("vehicle %d geofence %d %s", task.VehicleID, task.GeofenceID, lastErr))
@@ -80,6 +80,7 @@ func sendGeofence(conn net.Conn, task *model.GeofenceTask, command []byte) bool 
 
 		if err := service.MarkGeofenceSolved(task, attempt); err != nil {
 			logCodec.Warn(fmt.Sprintf("vehicle %d geofence %d update solved error: %s", task.VehicleID, task.GeofenceID, err))
+			return false
 		}
 		return true
 	}
